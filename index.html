@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy &amp; SOP Assistant</title>
+<style>
+  :root {
+    --bg: #f2f4f6; --panel: #ffffff; --ink: #17212b; --muted: #5d6b79; --line: #d9dfe5;
+    --accent: #145a6b; --accent-ink: #ffffff; --mark: #ffe27a; --mark-ink: #3b3000;
+    --user: #e4eef1; --danger: #b3261e;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: Charter, "Iowan Old Style", Georgia, serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10161c; --panel:#18202a; --ink:#e7ecf1; --muted:#97a5b3; --line:#2b3643;
+            --accent:#5fb4c6; --accent-ink:#06222a; --mark:#5c4b00; --mark-ink:#ffeaa0; --user:#1f3039; --danger:#ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.5 var(--sans); background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header { display:flex; align-items:center; gap:12px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font: 600 17px/1.2 var(--sans); margin:0; flex:1; }
+  .status { font-size:13px; color:var(--muted); }
+  .icon-btn { background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+  .icon-btn:hover { border-color: var(--accent); }
+  #toggle-side { display:none; }
+
+  .app { flex:1; min-height:0; display:grid; grid-template-columns: 300px 1fr; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; }
+  aside h2 { font:600 14px var(--sans); margin:0; }
+  .drop { border:1.5px dashed var(--line); border-radius:10px; padding:16px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop:hover, .drop.over { border-color:var(--accent); color:var(--ink); }
+  .drop small { display:block; margin-top:4px; }
+  #docs { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  #docs li { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  #docs .name { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #docs .count { color:var(--muted); font-size:12px; white-space:nowrap; }
+  #docs button { background:none; border:none; color:var(--muted); cursor:pointer; padding:2px 6px; border-radius:6px; }
+  #docs button:hover { color:var(--danger); }
+  .empty { color:var(--muted); font-size:13px; }
+  #upload-msg { font-size:13px; color:var(--muted); min-height:1.2em; }
+
+  main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #log { flex:1; overflow-y:auto; padding:24px 20px; display:flex; flex-direction:column; gap:18px; scroll-behavior:smooth; }
+  .turn { max-width:760px; width:100%; margin:0 auto; }
+  .q { background:var(--user); padding:10px 14px; border-radius:12px; align-self:flex-end; width:fit-content; margin-left:auto; max-width:85%; overflow-wrap:anywhere; }
+  .a { font:17px/1.6 var(--serif); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .a.err { color:var(--danger); font-family:var(--sans); font-size:15px; }
+  .ref { font:600 12px var(--sans); background:var(--mark); color:var(--mark-ink); border:none; border-radius:4px; padding:0 5px; margin:0 1px; cursor:pointer; vertical-align:baseline; }
+  .sources { margin-top:12px; display:flex; flex-direction:column; gap:6px; font:14px/1.45 var(--sans); }
+  .sources details { border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+  .sources summary { cursor:pointer; padding:8px 12px; display:flex; gap:8px; align-items:baseline; list-style:none; }
+  .sources summary::-webkit-details-marker { display:none; }
+  .sources summary b { overflow-wrap:anywhere; }
+  .sources summary span { color:var(--muted); }
+  .sources details[open] summary { border-bottom:1px solid var(--line); }
+  .sources blockquote { margin:0; padding:10px 12px; white-space:pre-wrap; }
+  .sources mark { background:var(--mark); color:var(--mark-ink); padding:1px 2px; border-radius:2px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .sources details.flash { border-color:var(--accent); }
+  .typing { color:var(--muted); font-family:var(--sans); font-size:14px; }
+  .welcome { max-width:760px; margin:8vh auto 0; color:var(--muted); }
+  .welcome h2 { font:600 22px var(--sans); color:var(--ink); margin:0 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chips button { border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .chips button:hover { border-color:var(--accent); }
+
+  form { padding:12px 20px 18px; }
+  .bar { max-width:760px; margin:0 auto; display:flex; gap:8px; align-items:flex-end; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .bar:focus-within { border-color:var(--accent); }
+  textarea { flex:1; border:none; resize:none; background:transparent; color:inherit; font:inherit; max-height:140px; padding:6px 8px; outline:none; }
+  #send { background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:8px 16px; font-weight:600; cursor:pointer; }
+  #send:disabled { opacity:.5; cursor:not-allowed; }
+
+  @media (max-width: 760px) {
+    #toggle-side { display:inline-block; }
+    .app { grid-template-columns: 1fr; }
+    aside { display:none; border-right:none; border-bottom:1px solid var(--line); max-height:45vh; }
+    aside.open { display:flex; }
+    .a { font-size:16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #log { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="toggle-side" aria-label="Show documents">Documents</button>
+  <h1>Policy &amp; SOP Assistant</h1>
+  <span class="status" id="status">Connecting…</span>
+  <button class="icon-btn" id="set-api" title="Set backend URL">Backend</button>
+  <button class="icon-btn" id="new-chat">New chat</button>
+</header>
+
+<div class="app">
+  <aside id="side">
+    <h2>Knowledge base</h2>
+    <label class="drop" id="drop" for="file">
+      Drop files here or click to upload
+      <small>PDF, TXT, CSV, MD</small>
+      <input id="file" type="file" multiple accept=".pdf,.txt,.csv,.md" hidden>
+    </label>
+    <div id="upload-msg" role="status"></div>
+    <ul id="docs"></ul>
+  </aside>
+
+  <main>
+    <div id="log" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h2>Ask about your company policies</h2>
+        <p>Answers come only from the documents you upload, and every claim links back to the page, row or section it came from.</p>
+        <div class="chips">
+          <button type="button">How many days of annual leave do I get?</button>
+          <button type="button">What is the expense approval process?</button>
+          <button type="button">Summarise the remote work policy</button>
+        </div>
+      </div>
+    </div>
+    <form id="form">
+      <div class="bar">
+        <textarea id="input" rows="1" placeholder="Ask a question about your policies…" aria-label="Question" maxlength="2000"></textarea>
+        <button id="send" type="submit">Send</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), send = $("send");
+
+// Backend URL: empty = same origin (FastAPI serves this page). Set it when the UI is hosted elsewhere (e.g. Netlify).
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+const qp = new URLSearchParams(location.search).get("api");
+if (qp !== null) store.set("api_base", qp.trim());
+const API = (window.API_BASE || store.get("api_base") || "").trim().replace(/\/+$/, "");
+let sessionId = sessionStorage.getItem("sid") || crypto.randomUUID();
+sessionStorage.setItem("sid", sessionId);
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;   // textContent only: no HTML injection
+  return n;
+}
+
+let healthTimer;
+async function refreshHealth() {
+  clearTimeout(healthTimer);
+  try {
+    const h = await (await fetch(API + "/health")).json();
+    $("status").textContent = `${h.documents} docs · ${h.chunks} chunks` + (h.llm_configured ? "" : " · LLM key missing");
+  } catch {
+    // Server may be cold-starting (free hosts sleep). Keep retrying quietly.
+    $("status").textContent = "Starting server… please wait";
+    healthTimer = setTimeout(() => { refreshHealth(); refreshDocs(); }, 4000);
+  }
+}
+
+async function refreshDocs() {
+  try {
+    const { documents } = await (await fetch(API + "/documents")).json();
+    renderDocs(documents);
+  } catch { /* server still starting; refreshHealth keeps retrying */ }
+}
+
+function renderDocs(documents) {
+  const ul = $("docs"); ul.replaceChildren();
+  if (!documents.length) { ul.appendChild(el("li", "empty", "No documents yet. Upload one to get started.")); }
+  documents.forEach((d) => {
+    const li = el("li");
+    li.append(el("span", "name", d.filename), el("span", "count", `${d.chunks} chunks`));
+    const del = el("button", "", "✕"); del.title = "Remove " + d.filename; del.setAttribute("aria-label", "Remove " + d.filename);
+    del.onclick = async () => {
+      if (!confirm(`Remove ${d.filename} from the knowledge base?`)) return;
+      await fetch(API + "/documents/" + encodeURIComponent(d.filename), { method: "DELETE" });
+      refreshDocs(); refreshHealth();
+    };
+    li.appendChild(del); ul.appendChild(li);
+  });
+}
+
+async function upload(files) {
+  if (!files.length) return;
+  const fd = new FormData();
+  [...files].forEach((f) => fd.append("files", f));
+  $("upload-msg").textContent = "Indexing… the first upload can take a moment.";
+  try {
+    const res = await fetch(API + "/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    const bad = data.results.filter((r) => r.status !== "indexed");
+    $("upload-msg").textContent = bad.length
+      ? bad.map((r) => `${r.filename}: ${r.detail}`).join(" | ")
+      : `Indexed ${data.results.length} file(s).`;
+    renderDocs(data.documents); refreshHealth();
+  } catch (e) { $("upload-msg").textContent = "Upload failed: " + e.message; }
+}
+
+const drop = $("drop");
+$("file").onchange = (e) => { upload(e.target.files); e.target.value = ""; };
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => upload(e.dataTransfer.files));
+
+function renderAnswer(turn, data) {
+  const a = el("div", "a");
+  data.answer.split(/(\[\d+\])/).forEach((part) => {
+    const m = part.match(/^\[(\d+)\]$/);
+    if (m && data.citations.some((c) => c.id === +m[1])) {
+      const b = el("button", "ref", m[1]); b.type = "button"; b.title = "Show source";
+      b.onclick = () => { const d = turn.querySelector(`details[data-id="${m[1]}"]`); d.open = true; d.classList.add("flash"); d.scrollIntoView({ block: "nearest" }); setTimeout(() => d.classList.remove("flash"), 1200); };
+      a.appendChild(b);
+    } else a.appendChild(document.createTextNode(part));
+  });
+  turn.appendChild(a);
+
+  if (data.citations.length) {
+    const box = el("div", "sources");
+    data.citations.forEach((c) => {
+      const d = el("details"); d.dataset.id = c.id;
+      const s = el("summary");
+      s.append(el("b", "", `[${c.id}] ${c.source_filename}`), el("span", "", c.location));
+      const q = el("blockquote"); q.appendChild(el("mark", "", c.snippet));
+      d.append(s, q); box.appendChild(d);
+    });
+    turn.appendChild(box);
+  }
+}
+
+async function ask(question) {
+  $("welcome")?.remove();
+  const turn = el("div", "turn");
+  turn.appendChild(el("div", "q", question));
+  const wait = el("div", "typing", "Searching documents…");
+  turn.appendChild(wait); log.appendChild(turn); log.scrollTop = log.scrollHeight;
+  send.disabled = true;
+  try {
+    const res = await fetch(API + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, session_id: sessionId }) });
+    const data = await res.json();
+    wait.remove();
+    if (!res.ok) turn.appendChild(el("div", "a err", data.detail || "Something went wrong."));
+    else renderAnswer(turn, data);
+  } catch { wait.remove(); turn.appendChild(el("div", "a err", "The server is still starting up. Wait a few seconds and send your question again.")); }
+  send.disabled = false; input.focus(); log.scrollTop = log.scrollHeight;
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (!q || send.disabled) return; input.value = ""; input.style.height = "auto"; ask(q); };
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
+input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
+document.querySelectorAll(".chips button").forEach((b) => b.onclick = () => ask(b.textContent));
+$("set-api").onclick = () => {
+  const v = prompt("Backend URL, e.g. https://your-app.up.railway.app\n(leave empty to use the same server as this page)", API);
+  if (v === null) return;
+  store.set("api_base", v.trim()); location.reload();
+};
+$("toggle-side").onclick = () => $("side").classList.toggle("open");
+$("new-chat").onclick = async () => {
+  await fetch(API + "/sessions/" + sessionId, { method: "DELETE" });
+  sessionId = crypto.randomUUID(); sessionStorage.setItem("sid", sessionId);
+  location.reload();
+};
+
+refreshHealth(); refreshDocs();
+</script>
+</body>
+</html>
